@@ -1,0 +1,29 @@
+name: Daily Green
+
+on:
+  schedule:
+    - cron: '17 2 * * *' # 09:17 WIB setiap hari
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update daily log
+        run: echo "- $(date -u '+%Y-%m-%d %H:%M:%S UTC') - daily check-in" >> log.md
+
+      - name: Commit and push
+        env:
+          GIT_NAME: ${{ github.repository_owner }}
+          GIT_EMAIL: ${{ secrets.GIT_EMAIL || format('{0}+{1}@users.noreply.github.com', github.repository_owner_id, github.repository_owner) }}
+        run: |
+          git config user.name "$GIT_NAME"
+          git config user.email "$GIT_EMAIL"
+          git add log.md
+          git diff --cached --quiet || git commit -m "chore: daily check-in $(date -u '+%Y-%m-%d')"
+          git push
